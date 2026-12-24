@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <title>LIFECHAIN — Offline Edge Freshness Telemetry</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230ea5e9'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='%2306131c'%3ELC%3C/text%3E%3C/svg%3E" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">LC</div>
+        <div>
+          <h1>
+            LIFECHAIN
+            <span id="cropPill" class="pill crop">CROP: --</span>
+            <span id="connPill" class="pill offline"><span class="dot"></span>Disconnected</span>
+            <span id="syncPill" class="pill offline">Cloud: Idle</span>
+          </h1>
+          <p>Offline-First PWA &bull; ESP-NOW 2-Zone Mesh &bull; Edge Q10 Engine &bull; FastAPI Cloud Sync</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="btnConnect" class="primary">Connect ESP32-S3</button>
+        <button id="btnSim">Test Simulator</button>
+        <button id="btnSyncNow">Sync Cloud HQ</button>
+        <a class="btn-link" href="/api/telemetry" target="_blank" rel="noopener">Cloud API</a>
+        <button id="btnExport">Export CSV</button>
+        <button id="btnClear">Clear</button>
+      </div>
+    </header>
+
+    <div id="browserNotice" class="notice"></div>
+
+    <section class="grid-3">
+      <div id="rulCard" class="card">
+        <div class="card-head">
+          <span class="card-title">Remaining Useful Life (RUL)</span>
+          <span id="statusPill" class="pill offline">WAITING</span>
+        </div>
+        <div class="rul-wrap">
+          <div>
+            <div class="rul-value"><span id="rulVal">--.-</span><span class="rul-unit">hrs</span></div>
+            <div class="rul-sub" id="muteText">Alarm Audio: Active</div>
+          </div>
+          <div class="gauge">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#1e2d3d" stroke-width="10"></circle>
+              <circle id="gaugeRing" cx="50" cy="50" r="42" fill="none" stroke="#22c55e" stroke-width="10"
+                stroke-linecap="round" stroke-dasharray="263.89" stroke-dashoffset="263.89"></circle>
+            </svg>
+            <div class="gauge-text">
+              <div id="freshPct">--%</div>
+              <span>Freshness</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Edge Q10 Decay & Dispatch Action</span>
+          <span id="q10Badge" class="pill offline">1.00x RATE</span>
+        </div>
+        <div id="actionBox" class="action-box">
+          <div id="actionTitle" class="action-title">Awaiting Gateway Stream</div>
+          <div id="actionDesc" class="action-desc">Plug in ESP32-S3 over USB and click Connect ESP32-S3. Works fully offline once loaded.</div>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Q10 Decay Rate</div>
+            <div class="metric-val" id="q10Val">--x</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Zone Thermal Delta</div>
+            <div class="metric-val" id="deltaTemp">-- &deg;C</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">ESP-NOW Mesh & Cargo Battery</span>
+          <span id="z1LinkPill" class="pill offline"><span class="dot"></span>Z1 OFFLINE</span>
+        </div>
+        <div class="metrics">
+          <div class="metric">
+            <div class="metric-label">Cargo Battery (C3)</div>
+            <div class="metric-val"><span id="batPct">--</span>%</div>
+            <div class="metric-sub" id="batVolt">--.-- V</div>
+            <div class="bar-track"><div id="batBar" class="bar-fill"></div></div>
+          </div>
+          <div id="shockMetric" class="metric">
+            <div class="metric-label">Peak Shock (MPU6050)</div>
+            <div class="metric-val"><span id="shockVal">--</span> G</div>
+            <div class="metric-sub" id="seqText">Packet #--</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Zone 1 — Cargo Bay (ESP32-C3 Mini)</span>
+          <span class="pill crop">BME680 + SGP40 + MPU6050</span>
+        </div>
+        <div class="metrics three">
+          <div class="metric">
+            <div class="metric-label">Cargo Temp</div>
+            <div class="metric-val" id="z1Temp">--.- &deg;C</div>
+            <div class="metric-sub">BME680 Core</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Cargo Humidity</div>
+            <div class="metric-val" id="z1Hum">--.- %</div>
+            <div class="metric-sub" id="z1Pres">----.- hPa</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">VOC Spoilage Index</div>
+            <div class="metric-val" id="z1Voc">---</div>
+            <div class="bar-track"><div id="vocBar" class="bar-fill"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Zone 2 — Cabin / Ambient (ESP32-S3 Gateway)</span>
+          <span id="z2ValidPill" class="pill offline">DHT22 --</span>
+        </div>
+        <div class="metrics three">
+          <div class="metric">
+            <div class="metric-label">Ambient Temp</div>
+            <div class="metric-val" id="z2Temp">--.- &deg;C</div>
+            <div class="metric-sub">DHT22 Reference</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Ambient Humidity</div>
+            <div class="metric-val" id="z2Hum">--.- %</div>
+            <div class="metric-sub">External Air</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Last Packet Age</div>
+            <div class="metric-val" id="pktAge">-- s</div>
+            <div class="metric-sub" id="pktCount">Logged: 0 | Queued: 0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Temperature & VOC Trend (Last 60s)</span>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#38bdf8"></span>Z1 Temp</span>
+            <span class="legend-item"><span class="swatch" style="background:#94a3b8"></span>Z2 Temp</span>
+            <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>VOC</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartEnv"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Remaining Useful Life & Q10 Decay</span>
+          <div class="legend">
+            <span class="legend-item"><span class="swatch" style="background:#22c55e"></span>RUL (hrs)</span>
+            <span class="legend-item"><span class="swatch" style="background:#a78bfa"></span>Q10 Rate</span>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chartRul"></canvas></div>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Operational Alert & Sync Log</span>
+          <span class="card-title" style="font-weight:500;">IndexedDB Offline Queue Active</span>
+        </div>
+        <div id="eventLog" class="log-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Live USB Serial JSON Stream (115200 baud)</span>
+          <span class="card-title" style="font-weight:500;">Raw gateway telemetry</span>
+        </div>
+        <div id="rawLog" class="log-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
